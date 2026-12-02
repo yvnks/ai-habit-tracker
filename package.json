@@ -1,0 +1,22 @@
+{
+  "name": "habit-tracker-ai",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "node --watch app.ts"
+  },
+  "keywords": [],
+  "author": "jeff yankson",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@types/express": "^5.0.6",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  }
+}
