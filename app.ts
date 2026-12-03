@@ -1,7 +1,6 @@
 import app from './src/server.ts'
+import env from './env.ts'
 
-const PORT: number = 5001
-
-app.listen(PORT, () => {
-  console.log(`server is running on PORT: http://localhost:${PORT}`)
+app.listen(env.PORT, () => {
+  console.log(`server is running on PORT: http://localhost:${env.PORT}`)
 })

@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@types/express": "^5.0.6",
+    "custom-env": "^2.0.6",
     "express": "^5.3.0",
     "zod": "^4.6.7"
   }
