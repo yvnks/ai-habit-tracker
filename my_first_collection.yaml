@@ -1,0 +1,71 @@
+type: collection.insomnia.rest/5.0
+schema_version: "5.1"
+name: ai-habit-tracker collection
+meta:
+  id: wrk_a9fb6d1d3a9243df8054600751c0a6a2
+  created: 1796643253836
+  modified: 1796643492334
+  description: ""
+collection:
+  - url: http://localhost:3000/api/v1/auth/login
+    name: New Request
+    meta:
+      id: req_9890db4eff974fc697c288704242eb61
+      created: 1796643253885
+      modified: 1796643392170
+      isPrivate: false
+      description: ""
+      sortKey: -1796643253885
+    method: POST
+    parameters:
+      - name: s
+        value: ""
+        description: ""
+        disabled: false
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - name: users
+    meta:
+      id: fld_7c9cba5a2db141c0a0c7e276fc318649
+      created: 1796643464362
+      modified: 1796643464362
+      sortKey: -1796643464362
+      description: ""
+    children:
+      - url: http://localhost:3000/api/v1/auth/login
+        name: get all users
+        meta:
+          id: req_12a985d8d6604aea8cd0421d009171df
+          created: 1796643500788
+          modified: 1796644160397
+          isPrivate: false
+          description: ""
+          sortKey: -1796643500788
+        method: POST
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+cookieJar:
+  name: Default Jar
+  meta:
+    id: jar_aebd17942db12938b7f4fd1cb664084fcfdfc603
+    created: 1796643253841
+    modified: 1796643253841
+environments:
+  name: Base Environment
+  meta:
+    id: env_aebd17942db12938b7f4fd1cb664084fcfdfc603
+    created: 1796643253840
+    modified: 1796643253840
+    isPrivate: false

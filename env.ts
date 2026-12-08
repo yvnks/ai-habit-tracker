@@ -18,7 +18,7 @@ const envSchema = z.object({
     .enum(['development', 'test', 'production'])
     .default('development'),
 
-  APP_STAGE: z.enum(['dev', 'staging', 'production']).default('dev'),
+  APP_STAGE: z.enum(['dev', 'test', 'production']).default('dev'),
 
   PORT: z.coerce.number().positive().default(3000),
 
@@ -54,6 +54,6 @@ try {
 
 export const isProd = () => env.APP_STAGE === 'production'
 export const isDev = () => env.APP_STAGE === 'dev'
-export const isTest = () => env.APP_STAGE === 'staging'
+export const isTest = () => env.APP_STAGE === 'test'
 
 export default env
