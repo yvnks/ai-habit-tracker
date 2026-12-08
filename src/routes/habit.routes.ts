@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import validateBody from '../middlewares/validation.middleware.ts'
+import { validateBody } from '../middlewares/validation.middleware.ts'
 
 const router = Router()
 
