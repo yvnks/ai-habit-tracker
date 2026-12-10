@@ -1,0 +1,6 @@
+{
+  "name": "exercise",
+  "description": "daily workout",
+  "frequency": "bi-weekly",
+  "isActive": "true"
+}
