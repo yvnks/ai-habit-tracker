@@ -35,7 +35,7 @@ export const habits = pgTable('habits', {
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 })
 
-export const enteries = pgTable('habits', {
+export const entries = pgTable('entries', {
   id: uuid('id').primaryKey().defaultRandom(),
   habitId: uuid('user_id')
     .references(() => habits.id, { onDelete: 'cascade' })
@@ -46,7 +46,7 @@ export const enteries = pgTable('habits', {
 })
 
 export const tags = pgTable('tags', {
-  id: uuid('id').notNull().unique(),
+  id: uuid('id').defaultRandom().notNull().unique(),
   name: varchar('name', { length: 50 }).notNull().unique(),
   color: varchar('color', { length: 7 }).notNull().default('#6b7288'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -76,13 +76,13 @@ export const habitsRelations = relations(habits, ({ one, many }) => ({
     fields: [habits.userId],
     references: [users.id],
   }),
-  enteries: many(enteries),
+  enteries: many(entries),
   habitTags: many(habitTags),
 }))
 
-export const enteriesRelations = relations(enteries, ({ one }) => ({
+export const enteriesRelations = relations(entries, ({ one }) => ({
   habit: one(habits, {
-    fields: [enteries.habitId],
+    fields: [entries.habitId],
     references: [habits.id],
   }),
 }))
@@ -104,10 +104,9 @@ export const habitTagsRelations = relations(habitTags, ({ one }) => ({
 
 export type User = typeof users.$inferSelect
 export type Habits = typeof habits.$inferSelect
-export type Entery = typeof enteries.$inferSelect
+export type Entries = typeof entries.$inferSelect
 export type Tag = typeof tags.$inferSelect
 export type HabitTag = typeof habitTags.$inferSelect
 
 export const insertUserSchema = createInsertSchema(users)
 export const selectUserSchema = createSelectSchema(users)
-
