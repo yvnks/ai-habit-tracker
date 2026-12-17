@@ -1,17 +1,18 @@
 import { Router } from 'express'
+import { register, login } from '../controllers/auth.controller.ts'
+import { validateBody } from '../middlewares/validation.middleware.ts'
+import { insertUserSchema } from '../db/schema.ts'
+import { z } from 'zod'
 
 const router = Router()
 
-router.post('/register', (req, res) => {
-  res.status(201).json({
-    message: 'Successfully created.',
-  })
+const LoginSchema = z.object({
+  email: z.email().refine((email) => email.endsWith('.com')),
+  password: z.string().min(8, 'Password must be at lease 8 characters long.'),
 })
 
-router.post('/login', (req, res) => {
-  res.status(201).json({
-    message: 'Log in success',
-  })
-})
+router.post('/register', validateBody(insertUserSchema), register)
+
+router.post('/login', validateBody(LoginSchema), login)
 
 export default router
