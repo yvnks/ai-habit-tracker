@@ -1,12 +1,11 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { validateBody } from '../middlewares/validation.middleware.ts'
+import { authenticateToken } from '../middlewares/auth.middleware.ts'
 
 const router = Router()
 
-const createdHabitSchema = z.object({
-  name: z.string(),
-})
+router.use(authenticateToken)
 
 router.get('/', (req, res) => {
   res.status(200).json({
