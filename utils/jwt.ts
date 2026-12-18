@@ -1,6 +1,7 @@
-import { SignJWT } from 'jose'
+import { jwtVerify, SignJWT } from 'jose'
 import { createSecretKey } from 'node:crypto'
 import env from '../env.ts'
+import { create } from 'node:domain'
 
 export type JwtPayload = {
   id: string
@@ -17,4 +18,12 @@ export async function generateToken(payload: JwtPayload) {
     .setIssuedAt()
     .setExpirationTime(env.JWT_EXPIRES_IN || '7d')
     .sign(secretKey)
+}
+
+export async function verifyToken(token: string): Promise<JwtPayload> {
+  const secretKey = createSecretKey(env.JWT_SECRET, 'utf-8')
+
+  const { payload } = await jwtVerify(token, secretKey)
+
+  return payload as JwtPayload
 }
