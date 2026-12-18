@@ -5,14 +5,18 @@ export interface AuthenticatedRequest extends Request {
   user?: JwtPayload
 }
 
-export const authenticateToken = async (req: AuthenticatedRequest, res: Response, next: NextFunction) {
+export const authenticateToken = async (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const authHeader = req.headers['authorization']
     const token = authHeader && authHeader.split(' ')[1]
 
     if (!token) {
       return res.status(404).json({
-        error: 'Bad request'
+        error: 'Bad request',
       })
     }
 
@@ -20,7 +24,7 @@ export const authenticateToken = async (req: AuthenticatedRequest, res: Response
     req.user = payload
   } catch (err) {
     return res.status(403).json({
-      error: 'Forbidden'
+      error: 'Forbidden',
     })
   }
 
