@@ -1,452 +1,215 @@
 # Habit Tracker API Documentation
 
-## Base URL
-```
-http://localhost:3000/api
+Base URL: `http://localhost:3000/api/v1` (override with `PORT`).
+
+All authenticated endpoints require a JWT in the `Authorization` header:
+
+```http
+Authorization: Bearer <token>
 ```
 
 ## Authentication
-Most endpoints require authentication via JWT token in the Authorization header:
-```
-Authorization: Bearer <your-jwt-token>
-```
 
-## Endpoints
+Rate limit: 5 requests/min per IP.
 
-### Authentication
+### Register
 
-#### Register New User
-```http
-POST /auth/register
-Content-Type: application/json
+`POST /auth/register`
 
+```json
 {
   "email": "user@example.com",
   "username": "johndoe",
-  "password": "securePassword123",
+  "password": "password123",
   "firstName": "John",
   "lastName": "Doe"
 }
 ```
 
-**Response (201 Created):**
+- `email`: valid email, max 255 chars, lowercased before storage.
+- `username`: 1–25 chars.
+- `password`: at least 8 chars and at most 72 UTF-8 bytes.
+- `firstName` / `lastName`: optional, max 50 chars.
+
+Response `201 Created`:
+
 ```json
 {
-  "message": "User registered successfully",
-  "user": {
-    "id": "uuid-here",
-    "email": "user@example.com",
-    "username": "johndoe"
-  },
-  "token": "jwt-token-here"
-}
-```
-
-#### Login
-```http
-POST /auth/login
-Content-Type: application/json
-
-{
-  "email": "user@example.com",
-  "password": "securePassword123"
-}
-```
-
-**Response (200 OK):**
-```json
-{
-  "message": "Login successful",
-  "token": "jwt-token-here",
-  "user": {
-    "id": "uuid-here",
-    "email": "user@example.com",
-    "username": "johndoe"
+  "message": "User created",
+  "data": {
+    "user": {
+      "id": "uuid",
+      "email": "user@example.com",
+      "username": "johndoe",
+      "firstName": "John",
+      "lastName": "Doe",
+      "createdAt": "2026-01-01T00:00:00.000Z"
+    },
+    "token": "jwt-token"
   }
 }
 ```
 
-### Habits
+### Login
 
-#### Get All User Habits
-```http
-GET /habits
-Authorization: Bearer <token>
-```
+`POST /auth/login`
 
-**Response (200 OK):**
 ```json
 {
-  "habits": [
-    {
-      "id": "uuid-here",
-      "userId": "user-uuid",
-      "name": "Exercise",
-      "description": "Daily workout routine",
-      "frequency": "daily",
-      "targetCount": 1,
-      "isActive": true,
-      "createdAt": "2024-01-01T00:00:00Z",
-      "updatedAt": "2024-01-01T00:00:00Z"
-    }
-  ]
+  "email": "user@example.com",
+  "password": "password123"
 }
 ```
 
-#### Create New Habit
-```http
-POST /habits
-Authorization: Bearer <token>
-Content-Type: application/json
+Response `200 OK`:
 
+```json
 {
-  "name": "Read for 30 minutes",
-  "description": "Daily reading habit",
+  "message": "Welcome back",
+  "user": {
+    "id": "uuid",
+    "email": "user@example.com",
+    "username": "johndoe",
+    "firstName": "John",
+    "lastName": "Doe",
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  "token": "jwt-token"
+}
+```
+
+Wrong email and/or password returns the same `401` body: `{ "error": "Invalid email or password" }`.
+
+## Habits
+
+All habit endpoints require authentication. Rate limit: 100 requests/min per user.
+
+A habit has: `name` (string), `description` (string), `frequency` (`daily | weekly | bi-weekly | monthly | yearly`), `targetCount` (positive integer), and optional `tagIds` (array of UUIDs).
+
+### List Habits
+
+`GET /habits`
+
+Response `200 OK`: `{ "habits": [ ... ] }`. Each habit includes a `tags` array populated from `habit_tags`.
+
+### Create Habit
+
+`POST /habits`
+
+```json
+{
+  "name": "Exercise",
+  "description": "Daily workout",
   "frequency": "daily",
   "targetCount": 1
 }
 ```
 
-**Response (201 Created):**
+Response `201 Created`: `{ "message": "Habit created", "habit": { ... } }`.
+
+### Update Habit
+
+`PATCH /habits/:id` (any subset of fields; `tagIds` replaces existing tags)
+
 ```json
-{
-  "message": "Habit created successfully",
-  "habit": {
-    "id": "uuid-here",
-    "userId": "user-uuid",
-    "name": "Read for 30 minutes",
-    "description": "Daily reading habit",
-    "frequency": "daily",
-    "targetCount": 1,
-    "isActive": true,
-    "createdAt": "2024-01-01T00:00:00Z",
-    "updatedAt": "2024-01-01T00:00:00Z"
-  }
-}
-```
-
-#### Update Habit
-```http
-PUT /habits/:id
-Authorization: Bearer <token>
-Content-Type: application/json
-
 {
   "name": "Read for 45 minutes",
-  "description": "Extended reading time"
+  "targetCount": 2
 }
 ```
 
-**Response (200 OK):**
-```json
-{
-  "message": "Habit updated successfully",
-  "habit": {
-    "id": "uuid-here",
-    "name": "Read for 45 minutes",
-    "description": "Extended reading time",
-    "frequency": "daily",
-    "targetCount": 1,
-    "isActive": true,
-    "updatedAt": "2024-01-02T00:00:00Z"
-  }
-}
-```
+Response `200 OK`: `{ "message": "Updated successfully.", "habit": { ... } }`. Returns `404` if the habit does not exist or belongs to another user.
 
-#### Delete Habit
-```http
-DELETE /habits/:id
-Authorization: Bearer <token>
-```
+### Delete Habit
 
-**Response (200 OK):**
-```json
-{
-  "message": "Habit deleted successfully"
-}
-```
+`DELETE /habits/:id`
 
-### Habit Completion
+Response `204 No Content`. Returns `404` if the habit does not exist or belongs to another user.
 
-#### Complete Habit (Action Endpoint)
-```http
-POST /habits/:id/complete
-Authorization: Bearer <token>
-```
+### Complete Habit Today
 
-**Response (201 Created):**
+`POST /habits/:id/complete`
+
+Records one entry for today's date. Response `201 Created`:
+
 ```json
 {
   "message": "Habit completed successfully",
   "entry": {
-    "id": "uuid-here",
-    "habitId": "habit-uuid",
-    "completion_date": "2024-01-01T12:00:00Z",
+    "id": "uuid",
+    "habitId": "uuid",
+    "completionDate": "2026-01-01",
     "note": null,
-    "createdAt": "2024-01-01T12:00:00Z"
+    "createdAt": "2026-01-01T12:00:00.000Z"
   }
 }
 ```
 
-**Error Response (409 Conflict) - Already completed today:**
+Completing the same habit twice on the same calendar day returns `409 Conflict`:
+
 ```json
 {
-  "error": "Habit already completed today",
-  "message": "You can only complete a habit once per day"
+  "error": "Habit already completed today"
 }
 ```
 
-### Habit Statistics
+## Users
 
-#### Get Habit Stats (Data Aggregation Endpoint)
-```http
-GET /habits/:id/stats
-Authorization: Bearer <token>
-```
+You can only access your own user record (`:id` must equal your authenticated user id; another id returns `403`).
 
-**Response (200 OK):**
+### Get Current User
+
+`GET /users/:id`
+
+Response `200 OK`: `{ "user": { "id", "email", "username", "firstName", "lastName", "createdAt", "updatedAt" } }`. Passwords are never returned.
+
+### Update Profile
+
+`PATCH /users/:id`
+
 ```json
-{
-  "name": "Exercise",
-  "current_streak": 7,
-  "longest_streak": 21,
-  "total_completions": 45,
-  "completion_percentage": 75.5
-}
-```
-
-### User Management
-
-#### Get User Profile
-```http
-GET /users/profile
-Authorization: Bearer <token>
-```
-
-**Response (200 OK):**
-```json
-{
-  "user": {
-    "id": "uuid-here",
-    "email": "user@example.com",
-    "username": "johndoe",
-    "firstName": "John",
-    "lastName": "Doe",
-    "createdAt": "2024-01-01T00:00:00Z"
-  }
-}
-```
-
-#### Update User Profile
-```http
-PUT /users/profile
-Authorization: Bearer <token>
-Content-Type: application/json
-
 {
   "firstName": "Jane",
   "lastName": "Smith"
 }
 ```
 
-**Response (200 OK):**
-```json
-{
-  "message": "Profile updated successfully",
-  "user": {
-    "id": "uuid-here",
-    "email": "user@example.com",
-    "username": "johndoe",
-    "firstName": "Jane",
-    "lastName": "Smith"
-  }
-}
-```
+At least one field (`firstName` / `lastName`, each 1–50 chars) is required. Response `200 OK`: `{ "message": "Profile updated successfully", "user": { ... } }`.
 
-#### Change Password
-```http
-PUT /users/password
-Authorization: Bearer <token>
-Content-Type: application/json
+### Delete Account
 
-{
-  "currentPassword": "oldPassword123",
-  "newPassword": "newSecurePassword456"
-}
-```
+`DELETE /users/:id`
 
-**Response (200 OK):**
-```json
-{
-  "message": "Password changed successfully"
-}
-```
+Response `204 No Content`. Cascades to the user's habits, entries, and habit/tag links.
+
+## Health
+
+`GET http://localhost:3000/health` (unauthenticated, outside `/api/v1`) → `200 OK`: `{ "status": "ok" }`.
 
 ## Error Responses
 
-### 400 Bad Request
-```json
-{
-  "error": "Validation failed",
-  "details": [
-    {
-      "field": "email",
-      "message": "Invalid email format"
-    }
-  ]
-}
-```
-
-### 401 Unauthorized
-```json
-{
-  "error": "Authentication required",
-  "message": "Please provide a valid token"
-}
-```
-
-### 404 Not Found
-```json
-{
-  "error": "Habit not found"
-}
-```
-
-### 409 Conflict
-```json
-{
-  "error": "Email already registered"
-}
-```
-
-### 500 Internal Server Error
-```json
-{
-  "error": "Internal server error",
-  "message": "Something went wrong"
-}
-```
-
-## Testing with cURL
-
-### Register a new user
-```bash
-curl -X POST http://localhost:3000/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "test@example.com",
-    "username": "testuser",
-    "password": "Test123!",
-    "firstName": "Test",
-    "lastName": "User"
-  }'
-```
-
-### Login
-```bash
-curl -X POST http://localhost:3000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "test@example.com",
-    "password": "Test123!"
-  }'
-```
-
-### Create a habit (replace TOKEN with actual token)
-```bash
-curl -X POST http://localhost:3000/api/habits \
-  -H "Authorization: Bearer TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "Drink Water",
-    "description": "Stay hydrated",
-    "frequency": "daily",
-    "targetCount": 8
-  }'
-```
-
-### Complete a habit
-```bash
-curl -X POST http://localhost:3000/api/habits/HABIT_ID/complete \
-  -H "Authorization: Bearer TOKEN"
-```
-
-### Get habit statistics
-```bash
-curl -X GET http://localhost:3000/api/habits/HABIT_ID/stats \
-  -H "Authorization: Bearer TOKEN"
-```
+- `400` validation: `{ "error": "Validation failed", "details": [{ "field": "email", "message": "..." }] }`
+- `400` invalid JSON body / unknown field types: `{ "error": "Invalid request" }`
+- `401`: `{ "error": "Authentication required" }` or `{ "error": "Invalid or expired token" }`
+- `403`: `{ "error": "Forbidden" }`
+- `404`: `{ "error": "Not found" }` or a resource-specific error
+- `409`: `{ "error": "Habit already completed today" }`
+- `429`: `{ "error": "Too many requests, please try again later." }`
+- `500`: `{ "error": "Internal server error" }` (details are logged server-side only)
 
 ## Rate Limiting
 
-The API implements rate limiting to prevent abuse:
-- Authentication endpoints: 5 requests per minute
-- Other endpoints: 100 requests per minute per user
+- `POST /auth/register` and `POST /auth/login`: 5 requests/min per IP.
+- Authenticated `/users` and `/habits` endpoints: 100 requests/min per user id.
+- Standard `RateLimit-*` headers are included; in-memory store (per process).
 
-## Pagination
+## CORS, Proxies, and Configuration
 
-List endpoints support pagination via query parameters:
-- `page`: Page number (default: 1)
-- `limit`: Items per page (default: 10, max: 100)
+- Browser origins must be listed in `CORS_ORIGINS` (comma-separated). If unset, no CORS allow-origin headers are sent.
+- Set `TRUST_PROXY` (number of proxy hops) when running behind a reverse proxy so rate limiting sees client IPs.
+- Request bodies are limited to 100kb.
+- See `.env.example` for all environment variables.
 
-Example:
-```http
-GET /habits?page=2&limit=20
-```
+## Not Yet Implemented
 
-## Webhook Events (Future Enhancement)
-
-The API can be extended to support webhooks for the following events:
-- `habit.created` - When a new habit is created
-- `habit.completed` - When a habit is marked as complete
-- `streak.milestone` - When a user reaches a streak milestone (7, 30, 100 days)
-- `habit.deleted` - When a habit is deleted
-
-## SDK Examples
-
-### JavaScript/TypeScript
-```typescript
-class HabitTrackerAPI {
-  private baseURL = 'http://localhost:3000/api';
-  private token: string | null = null;
-
-  async login(email: string, password: string) {
-    const response = await fetch(`${this.baseURL}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
-    });
-    const data = await response.json();
-    this.token = data.token;
-    return data;
-  }
-
-  async getHabits() {
-    const response = await fetch(`${this.baseURL}/habits`, {
-      headers: { 'Authorization': `Bearer ${this.token}` }
-    });
-    return response.json();
-  }
-
-  async completeHabit(habitId: string) {
-    const response = await fetch(`${this.baseURL}/habits/${habitId}/complete`, {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${this.token}` }
-    });
-    return response.json();
-  }
-
-  async getHabitStats(habitId: string) {
-    const response = await fetch(`${this.baseURL}/habits/${habitId}/stats`, {
-      headers: { 'Authorization': `Bearer ${this.token}` }
-    });
-    return response.json();
-  }
-}
-
-// Usage
-const api = new HabitTrackerAPI();
-await api.login('user@example.com', 'password');
-const habits = await api.getHabits();
-const stats = await api.getHabitStats(habits.habits[0].id);
-```
+Tag CRUD, standalone entry endpoints, habit statistics (`GET /habits/:id/stats`), `/users/profile` and `/users/password` route aliases, and pagination are not implemented yet.
