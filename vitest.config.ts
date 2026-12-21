@@ -3,6 +3,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   test: {
     globals: true,
+    env: { APP_STAGE: 'test' },
     globalSetup: ['./tests/setup/globalSetup.ts'],
     // Automatically clean up after each test to ensure isolation
     clearMocks: true,
@@ -11,9 +12,9 @@ export default defineConfig({
     pool: 'threads',
     poolOptions: {
       threads: {
-        singleThread: true
-      }
-    }
+        singleThread: true,
+      },
+    },
   },
   plugins: [],
 })

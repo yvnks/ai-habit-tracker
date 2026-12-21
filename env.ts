@@ -1,15 +1,21 @@
 import { z } from 'zod'
 import { env as loadEnv } from 'custom-env'
 
-process.env.APP_STAGE = process.env.APP_STAGE || 'dev'
+type AppStage = 'dev' | 'test' | 'production'
 
-const isProduction = process.env.APP_STAGE === 'production'
-const isDevelopment = process.env.APP_STAGE === 'dev'
-const isTesting = process.env.APP_STAGE === 'test'
+function resolveAppStage(): AppStage {
+  const stage = process.env.APP_STAGE ?? process.env.NODE_ENV
+  if (stage === 'production') return 'production'
+  if (stage === 'test') return 'test'
+  return 'dev'
+}
 
-if (isDevelopment) {
+const appStage = resolveAppStage()
+process.env.APP_STAGE = appStage
+
+if (appStage === 'dev') {
   loadEnv()
-} else if (isTesting) {
+} else if (appStage === 'test') {
   loadEnv('test')
 }
 
@@ -18,39 +24,40 @@ const envSchema = z.object({
     .enum(['development', 'test', 'production'])
     .default('development'),
 
-  APP_STAGE: z.enum(['dev', 'test', 'production']).default('dev'),
+  APP_STAGE: z.enum(['dev', 'test', 'production']),
 
-  PORT: z.coerce.number().positive().default(3000),
+  PORT: z.coerce.number().int().positive().max(65535).default(3000),
+
+  CORS_ORIGINS: z.string().optional(),
+
+  TRUST_PROXY: z.coerce.number().int().min(0).max(10).optional(),
 
   DATABASE_URL: z.string().startsWith('postgresql://'),
 
-  JWT_SECRET: z.string().min(32, 'must be atleast 32 chars long'),
-  JWT_EXPIRES_IN: z.string().default('7d'),
+  JWT_SECRET: z.string().min(32, 'must be at least 32 chars long'),
 
-  BCRYPT_ROUNDS: z.coerce.number().min(10).max(20).default(12),
+  JWT_EXPIRES_IN: z
+    .string()
+    .regex(/^\d+\s*(ms|s|m|h|d|w)$/, 'must be a duration like 7d, 12h, or 30m')
+    .default('7d'),
+
+  BCRYPT_ROUNDS: z.coerce.number().int().min(10).max(20).default(12),
 })
 
 export type Env = z.infer<typeof envSchema>
 
-let env: Env
+const parsedEnv = envSchema.safeParse(process.env)
 
-try {
-  env = envSchema.parse(process.env)
-} catch (error) {
-  if (error instanceof z.ZodError) {
-    console.log('invalid validation')
-    console.log(JSON.stringify(error.flatten().fieldErrors, null, 2))
-
-    error.issues.forEach((err) => {
-      const path = err.path.join('.')
-      console.log(`${path}: ${err.message}`)
-    })
-
-    process.exit(1)
+if (!parsedEnv.success) {
+  console.error('Invalid environment variables:')
+  for (const issue of parsedEnv.error.issues) {
+    const path = issue.path.join('.')
+    console.error(`${path}: ${issue.message}`)
   }
-
-  throw error
+  throw new Error('Invalid environment variables')
 }
+
+const env = parsedEnv.data
 
 export const isProd = () => env.APP_STAGE === 'production'
 export const isDev = () => env.APP_STAGE === 'dev'

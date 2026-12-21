@@ -1,53 +1,43 @@
 type: collection.insomnia.rest/5.0
 schema_version: "5.1"
-name: ai-habit-tracker collection
+name: AI Habit Tracker API
 meta:
   id: wrk_a9fb6d1d3a9243df8054600751c0a6a2
   created: 1796643253836
-  modified: 1796643492334
-  description: ""
+  modified: 1797764200000
+  description: Requests for the Habit Tracker API (/api/v1).
 collection:
-  - url: http://localhost:3000/api/v1/auth/login
-    name: New Request
+  - name: Auth
     meta:
-      id: req_9890db4eff974fc697c288704242eb61
+      id: fld_00000000000000000000000000000001
       created: 1796643253885
-      modified: 1796643392170
-      isPrivate: false
-      description: ""
-      sortKey: -1796643253885
-    method: POST
-    parameters:
-      - name: s
-        value: ""
-        description: ""
-        disabled: false
-    settings:
-      renderRequestBody: true
-      encodeUrl: true
-      followRedirects: global
-      cookies:
-        send: true
-        store: true
-      rebuildPath: true
-  - name: users
-    meta:
-      id: fld_7c9cba5a2db141c0a0c7e276fc318649
-      created: 1796643464362
-      modified: 1796643464362
-      sortKey: -1796643464362
-      description: ""
+      modified: 1797764200000
+      description: Register and log in to obtain a JWT.
+      sortKey: -4
     children:
-      - url: http://localhost:3000/api/v1/auth/login
-        name: get all users
+      - url: "{{ _.base_url }}/auth/register"
+        name: Register
         meta:
-          id: req_12a985d8d6604aea8cd0421d009171df
-          created: 1796643500788
-          modified: 1796644160397
+          id: req_00000000000000000000000000000001
+          created: 1796643253885
+          modified: 1797764200000
           isPrivate: false
-          description: ""
-          sortKey: -1796643500788
+          description: Create a new user account.
+          sortKey: -1
         method: POST
+        body:
+          mimeType: application/json
+          text: |-
+            {
+              "email": "user@example.com",
+              "username": "johndoe",
+              "password": "password123",
+              "firstName": "John",
+              "lastName": "Doe"
+            }
+        headers:
+          - name: Content-Type
+            value: application/json
         settings:
           renderRequestBody: true
           encodeUrl: true
@@ -55,6 +45,276 @@ collection:
           cookies:
             send: true
             store: true
+          rebuildPath: true
+      - url: "{{ _.base_url }}/auth/login"
+        name: Login
+        meta:
+          id: req_00000000000000000000000000000002
+          created: 1796643253885
+          modified: 1797764200000
+          isPrivate: false
+          description: Log in and copy the returned token into the token environment variable.
+          sortKey: -2
+        method: POST
+        body:
+          mimeType: application/json
+          text: |-
+            {
+              "email": "user@example.com",
+              "password": "password123"
+            }
+        headers:
+          - name: Content-Type
+            value: application/json
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+  - name: Habits
+    meta:
+      id: fld_00000000000000000000000000000002
+      created: 1796643464362
+      modified: 1797764200000
+      description: Manage the authenticated user's habits.
+      sortKey: -3
+    children:
+      - url: "{{ _.base_url }}/habits"
+        name: List habits
+        meta:
+          id: req_00000000000000000000000000000003
+          created: 1796643464362
+          modified: 1797764200000
+          isPrivate: false
+          description: Get all habits for the current user.
+          sortKey: -1
+        method: GET
+        authentication:
+          type: bearer
+          token: "{{ _.token }}"
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{ _.base_url }}/habits"
+        name: Create habit
+        meta:
+          id: req_00000000000000000000000000000004
+          created: 1796643464362
+          modified: 1797764200000
+          isPrivate: false
+          description: Create a habit for the current user.
+          sortKey: -2
+        method: POST
+        body:
+          mimeType: application/json
+          text: |-
+            {
+              "name": "Exercise",
+              "description": "Daily workout",
+              "frequency": "daily",
+              "targetCount": 1
+            }
+        headers:
+          - name: Content-Type
+            value: application/json
+        authentication:
+          type: bearer
+          token: "{{ _.token }}"
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{ _.base_url }}/habits/{{ _.habit_id }}"
+        name: Update habit
+        meta:
+          id: req_00000000000000000000000000000005
+          created: 1796643464362
+          modified: 1797764200000
+          isPrivate: false
+          description: Update fields on a habit owned by the current user.
+          sortKey: -3
+        method: PATCH
+        body:
+          mimeType: application/json
+          text: |-
+            {
+              "name": "Exercise",
+              "targetCount": 2
+            }
+        headers:
+          - name: Content-Type
+            value: application/json
+        authentication:
+          type: bearer
+          token: "{{ _.token }}"
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{ _.base_url }}/habits/{{ _.habit_id }}/complete"
+        name: Complete habit
+        meta:
+          id: req_00000000000000000000000000000006
+          created: 1796643464362
+          modified: 1797764200000
+          isPrivate: false
+          description: Record today's completion for a habit.
+          sortKey: -4
+        method: POST
+        authentication:
+          type: bearer
+          token: "{{ _.token }}"
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{ _.base_url }}/habits/{{ _.habit_id }}"
+        name: Delete habit
+        meta:
+          id: req_00000000000000000000000000000007
+          created: 1796643464362
+          modified: 1797764200000
+          isPrivate: false
+          description: Delete a habit owned by the current user.
+          sortKey: -5
+        method: DELETE
+        authentication:
+          type: bearer
+          token: "{{ _.token }}"
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+  - name: Users
+    meta:
+      id: fld_00000000000000000000000000000003
+      created: 1796643464362
+      modified: 1797764200000
+      description: Current-user profile endpoints (self only).
+      sortKey: -2
+    children:
+      - url: "{{ _.base_url }}/users/{{ _.user_id }}"
+        name: Get current user
+        meta:
+          id: req_00000000000000000000000000000008
+          created: 1796643464362
+          modified: 1797764200000
+          isPrivate: false
+          description: Get the authenticated user's profile.
+          sortKey: -1
+        method: GET
+        authentication:
+          type: bearer
+          token: "{{ _.token }}"
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{ _.base_url }}/users/{{ _.user_id }}"
+        name: Update profile
+        meta:
+          id: req_00000000000000000000000000000009
+          created: 1796643464362
+          modified: 1797764200000
+          isPrivate: false
+          description: Update the authenticated user's first/last name.
+          sortKey: -2
+        method: PATCH
+        body:
+          mimeType: application/json
+          text: |-
+            {
+              "firstName": "Jane",
+              "lastName": "Smith"
+            }
+        headers:
+          - name: Content-Type
+            value: application/json
+        authentication:
+          type: bearer
+          token: "{{ _.token }}"
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{ _.base_url }}/users/{{ _.user_id }}"
+        name: Delete account
+        meta:
+          id: req_0000000000000000000000000000000a
+          created: 1796643464362
+          modified: 1797764200000
+          isPrivate: false
+          description: Delete the authenticated user's account.
+          sortKey: -3
+        method: DELETE
+        authentication:
+          type: bearer
+          token: "{{ _.token }}"
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+  - name: Health
+    meta:
+      id: fld_00000000000000000000000000000004
+      created: 1796643464362
+      modified: 1797764200000
+      description: Unauthenticated health check.
+      sortKey: -1
+    children:
+      - url: "{{ _.origin }}/health"
+        name: Health check
+        meta:
+          id: req_0000000000000000000000000000000b
+          created: 1796643464362
+          modified: 1797764200000
+          isPrivate: false
+          description: Returns 200 when the API is running.
+          sortKey: -1
+        method: GET
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: false
+            store: false
           rebuildPath: true
 cookieJar:
   name: Default Jar
@@ -67,5 +327,11 @@ environments:
   meta:
     id: env_aebd17942db12938b7f4fd1cb664084fcfdfc603
     created: 1796643253840
-    modified: 1796643253840
+    modified: 1797764200000
     isPrivate: false
+  data:
+    origin: http://localhost:3000
+    base_url: http://localhost:3000/api/v1
+    token: ""
+    user_id: ""
+    habit_id: ""
