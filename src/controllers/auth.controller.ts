@@ -1,23 +1,39 @@
 import type { Request, Response } from 'express'
 import { db } from '../db/connection.model.ts'
-import { users, type NewUser } from '../db/schema.ts'
+import { users } from '../db/schema.ts'
 import { generateToken } from '../../utils/jwt.ts'
 import hashPassword, { comparePaswords } from '../../utils/password.ts'
+import { logError } from '../../utils/logError.ts'
 import { eq } from 'drizzle-orm'
-import { ZodError } from 'zod'
+
+type RegisterBody = {
+  email: string
+  username: string
+  password: string
+  firstName?: string
+  lastName?: string
+}
+
+// A valid bcrypt hash used to equalize timing when an email is not found.
+const DUMMY_PASSWORD_HASH =
+  '$2b$12$dtYlwwcw4m7Dfw82EcQIkez3A0JeJp22kHQrYU/Qa3WzBo8ffIeAC'
 
 export const register = async (
-  req: Request<any, any, NewUser>,
+  req: Request<any, any, RegisterBody>,
   res: Response,
 ) => {
   try {
-    const hashedPassword = await hashPassword(req.body.password)
+    const { email, username, password, firstName, lastName } = req.body
+    const hashedPassword = await hashPassword(password)
 
     const [user] = await db
       .insert(users)
       .values({
-        ...req.body,
+        email,
+        username,
         password: hashedPassword,
+        ...(firstName !== undefined ? { firstName } : {}),
+        ...(lastName !== undefined ? { lastName } : {}),
       })
       .returning({
         id: users.id,
@@ -27,6 +43,10 @@ export const register = async (
         lastName: users.lastName,
         createdAt: users.createdAt,
       })
+
+    if (!user) {
+      throw new Error('Failed to create user')
+    }
 
     const token = await generateToken({
       id: user.id,
@@ -39,7 +59,7 @@ export const register = async (
       data: { user, token },
     })
   } catch (e) {
-    console.error('Sign up failed', e)
+    logError('Sign up failed', e)
     return res.status(500).json({ error: 'Failed to create user' })
   }
 }
@@ -51,17 +71,14 @@ export const login = async (req: Request, res: Response) => {
       where: eq(users.email, email),
     })
 
-    if (!user) {
-      return res.status(401).json({
-        error: `No account found.`,
-      })
-    }
+    const isValidPassword = await comparePaswords(
+      password,
+      user?.password ?? DUMMY_PASSWORD_HASH,
+    )
 
-    const isvalidPassword = await comparePaswords(password, user.password)
-
-    if (!isvalidPassword) {
+    if (!user || !isValidPassword) {
       return res.status(401).json({
-        error: 'invalid credentials',
+        error: 'Invalid email or password',
       })
     }
 
@@ -71,7 +88,7 @@ export const login = async (req: Request, res: Response) => {
       username: user.username,
     })
 
-    return res.status(201).json({
+    return res.status(200).json({
       message: 'Welcome back',
       user: {
         id: user.id,
@@ -84,10 +101,7 @@ export const login = async (req: Request, res: Response) => {
       token,
     })
   } catch (err) {
-    if (err instanceof ZodError) {
-      console.log('Validation Error, try again!')
-    }
-    console.error('Log in failed.', err)
+    logError('Log in failed.', err)
     res.status(500).json({
       error: 'Log in failed',
     })
