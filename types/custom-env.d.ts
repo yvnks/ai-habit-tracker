@@ -1,12 +1,7 @@
 declare module 'custom-env' {
   /** Environment name passed to `env()`, e.g. loads `.env.test`. */
   export type EnvironmentName =
-    | 'dev'
-    | 'development'
-    | 'test'
-    | 'prod'
-    | 'production'
-    | (string & {})
+    'dev' | 'development' | 'test' | 'prod' | 'production' | (string & {})
 
   export interface CustomEnvConfig {
     dir?: string | null
