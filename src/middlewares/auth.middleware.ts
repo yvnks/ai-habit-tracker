@@ -10,21 +10,30 @@ export const authenticateToken = async (
   res: Response,
   next: NextFunction,
 ) => {
+  const authHeader = req.headers.authorization
+
+  if (!authHeader?.startsWith('Bearer ')) {
+    res.setHeader('WWW-Authenticate', 'Bearer')
+    return res.status(401).json({
+      error: 'Authentication required',
+    })
+  }
+
+  const token = authHeader.slice('Bearer '.length).trim()
+
+  if (!token) {
+    res.setHeader('WWW-Authenticate', 'Bearer')
+    return res.status(401).json({
+      error: 'Authentication required',
+    })
+  }
+
   try {
-    const authHeader = req.headers['authorization']
-    const token = authHeader && authHeader.split(' ')[1]
-
-    if (!token) {
-      return res.status(404).json({
-        error: 'Bad request',
-      })
-    }
-
-    const payload = await verifyToken(token)
-    req.user = payload
-  } catch (err) {
-    return res.status(403).json({
-      error: 'Forbidden',
+    req.user = await verifyToken(token)
+  } catch {
+    res.setHeader('WWW-Authenticate', 'Bearer')
+    return res.status(401).json({
+      error: 'Invalid or expired token',
     })
   }
 
