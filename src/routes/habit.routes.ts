@@ -1,38 +1,52 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { validateBody } from '../middlewares/validation.middleware.ts'
+import {
+  validateBody,
+  validateParam,
+} from '../middlewares/validation.middleware.ts'
 import { authenticateToken } from '../middlewares/auth.middleware.ts'
+import { apiRateLimiter } from '../middlewares/rateLimit.middleware.ts'
+import {
+  completeHabit,
+  createHabit,
+  deleteHabit,
+  getUserHabits,
+  updateHabit,
+} from '../controllers/habit.controller.ts'
+import { habitFrequencies } from '../db/schema.ts'
+
+export const createHabitSchema = z.object({
+  name: z.string(),
+  description: z.string(),
+  frequency: z.enum(habitFrequencies),
+  targetCount: z.number().int().positive(),
+  tagIds: z.array(z.string()).optional(),
+})
+
+export const updateHabitSchema = createHabitSchema.partial()
+
+const habitIdSchema = z.object({
+  id: z.uuid(),
+})
 
 const router = Router()
 
 router.use(authenticateToken)
+router.use(apiRateLimiter)
 
-router.get('/', (req, res) => {
-  res.status(200).json({
-    message: 'good habits!',
-  })
-})
+router.get('/', getUserHabits)
 
-router.get('/:id', (req, res) => {
-  res.status(200).json({
-    message: 'got one habit.',
-  })
-})
+router.post('/', validateBody(createHabitSchema), createHabit)
 
-router.post('/', validateBody(createdHabitSchema), (req, res) => {
-  res.json({ message: 'created habit' })
-})
+router.patch(
+  '/:id',
+  validateParam(habitIdSchema),
+  validateBody(updateHabitSchema),
+  updateHabit,
+)
 
-router.patch('/:id', (req, res) => {
-  res.json({ message: 'updated habit' })
-})
+router.delete('/:id', validateParam(habitIdSchema), deleteHabit)
 
-router.delete('/:id', (req, res) => {
-  res.json({ message: 'deleted habit' })
-})
-
-router.post('/:id/complete', (req, res) => {
-  res.json({ status: 'done habit' })
-})
+router.post('/:id/complete', validateParam(habitIdSchema), completeHabit)
 
 export default router
