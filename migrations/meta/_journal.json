@@ -5,29 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1796912140797,
-      "tag": "0000_abnormal_chamber",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1797763353000,
-      "tag": "0001_fix_schema_drift",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1797763909000,
-      "tag": "0002_normalize_relations_and_constraints",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1797764069000,
-      "tag": "0003_harden_habits_and_timezones",
+      "when": 1797894029279,
+      "tag": "0000_next_hitman",
       "breakpoints": true
     }
   ]

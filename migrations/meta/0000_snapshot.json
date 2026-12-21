@@ -1,5 +1,5 @@
 {
-  "id": "b539a34c-493c-47cd-9f57-e72e47d575cf",
+  "id": "86153af4-4084-4864-815f-9c9e02845877",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -15,15 +15,15 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "user_id": {
-          "name": "user_id",
+        "habit_id": {
+          "name": "habit_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
         "completion_date": {
           "name": "completion_date",
-          "type": "timestamp",
+          "type": "date",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
@@ -36,7 +36,7 @@
         },
         "created_at": {
           "name": "created_at",
-          "type": "timestamp",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
@@ -44,12 +44,12 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "entries_user_id_habits_id_fk": {
-          "name": "entries_user_id_habits_id_fk",
+        "entries_habit_id_habits_id_fk": {
+          "name": "entries_habit_id_habits_id_fk",
           "tableFrom": "entries",
           "tableTo": "habits",
           "columnsFrom": [
-            "user_id"
+            "habit_id"
           ],
           "columnsTo": [
             "id"
@@ -59,22 +59,24 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "entries_habit_completion_unique": {
+          "name": "entries_habit_completion_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "habit_id",
+            "completion_date"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.habitTags": {
-      "name": "habitTags",
+    "public.habit_tags": {
+      "name": "habit_tags",
       "schema": "",
       "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
         "habit_id": {
           "name": "habit_id",
           "type": "uuid",
@@ -86,13 +88,36 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "habit_tags_tag_id_idx": {
+          "name": "habit_tags_tag_id_idx",
+          "columns": [
+            {
+              "expression": "tag_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
-        "habitTags_habit_id_habits_id_fk": {
-          "name": "habitTags_habit_id_habits_id_fk",
-          "tableFrom": "habitTags",
+        "habit_tags_habit_id_habits_id_fk": {
+          "name": "habit_tags_habit_id_habits_id_fk",
+          "tableFrom": "habit_tags",
           "tableTo": "habits",
           "columnsFrom": [
             "habit_id"
@@ -103,9 +128,9 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "habitTags_tag_id_tags_id_fk": {
-          "name": "habitTags_tag_id_tags_id_fk",
-          "tableFrom": "habitTags",
+        "habit_tags_tag_id_tags_id_fk": {
+          "name": "habit_tags_tag_id_tags_id_fk",
+          "tableFrom": "habit_tags",
           "tableTo": "tags",
           "columnsFrom": [
             "tag_id"
@@ -117,7 +142,15 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
+      "compositePrimaryKeys": {
+        "habit_tags_habit_id_tag_id_pk": {
+          "name": "habit_tags_habit_id_tag_id_pk",
+          "columns": [
+            "habit_id",
+            "tag_id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -154,15 +187,16 @@
         },
         "frequency": {
           "name": "frequency",
-          "type": "varchar(20)",
+          "type": "habit_frequency",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
         },
-        "target_counts": {
-          "name": "target_counts",
+        "target_count": {
+          "name": "target_count",
           "type": "integer",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "default": 1
         },
         "is_active": {
@@ -170,24 +204,40 @@
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
-          "default": false
+          "default": true
         },
         "created_at": {
           "name": "created_at",
-          "type": "timestamp",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
         },
         "updated_at": {
           "name": "updated_at",
-          "type": "timestamp",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "habits_user_id_idx": {
+          "name": "habits_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "habits_user_id_users_id_fk": {
           "name": "habits_user_id_users_id_fk",
@@ -216,7 +266,7 @@
         "id": {
           "name": "id",
           "type": "uuid",
-          "primaryKey": false,
+          "primaryKey": true,
           "notNull": true,
           "default": "gen_random_uuid()"
         },
@@ -235,14 +285,14 @@
         },
         "created_at": {
           "name": "created_at",
-          "type": "timestamp",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
         },
         "updated_at": {
           "name": "updated_at",
-          "type": "timestamp",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
@@ -252,13 +302,6 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "tags_id_unique": {
-          "name": "tags_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id"
-          ]
-        },
         "tags_name_unique": {
           "name": "tags_name_unique",
           "nullsNotDistinct": false,
@@ -268,7 +311,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "tags_color_hex_check": {
+          "name": "tags_color_hex_check",
+          "value": "\"tags\".\"color\" ~ '^#[0-9a-fA-F]{6}$'"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.users": {
@@ -296,7 +344,7 @@
         },
         "password": {
           "name": "password",
-          "type": "varchar(24)",
+          "type": "varchar(80)",
           "primaryKey": false,
           "notNull": true
         },
@@ -304,30 +352,46 @@
           "name": "first_name",
           "type": "varchar(50)",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "last_name": {
           "name": "last_name",
           "type": "varchar(50)",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
-          "type": "timestamp",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
         },
         "updated_at": {
           "name": "updated_at",
-          "type": "timestamp",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "users_email_lower_unique": {
+          "name": "users_email_lower_unique",
+          "columns": [
+            {
+              "expression": "lower(\"email\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
@@ -351,7 +415,19 @@
       "isRLSEnabled": false
     }
   },
-  "enums": {},
+  "enums": {
+    "public.habit_frequency": {
+      "name": "habit_frequency",
+      "schema": "public",
+      "values": [
+        "daily",
+        "weekly",
+        "bi-weekly",
+        "monthly",
+        "yearly"
+      ]
+    }
+  },
   "schemas": {},
   "sequences": {},
   "roles": {},
