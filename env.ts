@@ -26,7 +26,7 @@ const envSchema = z.object({
 
   APP_STAGE: z.enum(['dev', 'test', 'production']),
 
-  PORT: z.coerce.number().int().positive().max(65535).default(3000),
+  PORT: z.coerce.number().positive().default(3000),
 
   CORS_ORIGINS: z.string().optional(),
 
