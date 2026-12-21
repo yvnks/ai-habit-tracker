@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import db from '../../src/db/connection.model.ts'
+import db, { closeDb } from '../../src/db/connection.model.ts'
 import { users, habits, entries, tags, habitTags } from '../../src/db/schema.ts'
 import { execSync } from 'node:child_process'
 
@@ -26,5 +26,9 @@ export default async function setup() {
   } catch (err) {
     console.error('❌ failed to set up test db', err)
     throw err
+  }
+
+  return async () => {
+    await closeDb()
   }
 }
