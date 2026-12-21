@@ -72,5 +72,4 @@ export const cleanupDb = async () => {
   await db.delete(tags)
   await db.delete(habits)
   await db.delete(users)
-  
 }
