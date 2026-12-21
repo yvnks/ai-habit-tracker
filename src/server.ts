@@ -9,7 +9,7 @@ import morgan from 'morgan'
 import { isTest } from '../env.ts'
 import { errorHandler } from './middlewares/errorHandler.middleware.ts'
 
-const app = express()
+export const app = express()
 app.use(helmet())
 app.use(cors())
 app.use(express.json({ limit: '100kb' }))
