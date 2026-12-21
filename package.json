@@ -4,6 +4,9 @@
   "description": "Habit Tracker API in Node.js",
   "main": "index.ts",
   "type": "module",
+  "engines": {
+    "node": ">=24.3.0"
+  },
   "scripts": {
     "dev": "node --watch index.ts",
     "start": "node index.ts",
